@@ -29,7 +29,9 @@ set +e
 status=$?
 set -e
 
-if (( status > 128 )); then
+if (( status == 139 )); then
+  echo "::error::AU state stress test crashed (segmentation fault): the plugin may have accessed freed memory (potential #259 bug)."
+elif (( status > 128 )); then
   echo "::error::AU state stress test crashed (signal $((status - 128)))"
 elif (( status != 0 )); then
   echo "::error::AU state stress test failed (exit code $status)"
