@@ -154,6 +154,23 @@ jobs:
         path: ${{ runner.temp }}/auval.log
         if-no-files-found: ignore
 
+    # Regression test for #259: switch and save presets while the AU renders.
+    - name: AU state stress test (macOS)
+      if: runner.os == 'macOS'
+      timeout-minutes: 5
+      shell: bash
+      run: |
+        set -o pipefail
+        OUT_DIR="$RUNNER_TEMP/au-tests" bash tests/au/run_state_stress.sh 2>&1 | tee "$RUNNER_TEMP/state_stress.log"
+
+    - name: Upload AU state stress log
+      if: always() && runner.os == 'macOS'
+      uses: actions/upload-artifact@v4
+      with:
+        name: state-stress-log-${{ matrix.artifact_ext }}
+        path: ${{ runner.temp }}/state_stress.log
+        if-no-files-found: ignore
+
     - name: Validate VST3 bundle (macOS)
       if: matrix.os == 'macOS-latest'
       run: |
