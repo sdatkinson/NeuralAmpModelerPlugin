@@ -18,7 +18,7 @@ jobs:
     runs-on: ${{matrix.os}}
     strategy:
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-latest, windows-latest, macos-26-intel]
         include:
           - os: macos-latest
             build_dir: build-mac
@@ -26,6 +26,9 @@ jobs:
           - os: windows-latest
             build_dir: build-win
             artifact_ext: win
+          - os: macos-26-intel
+            build_dir: build-mac
+            artifact_ext: mac-intel
 
     steps:
     - name: Check out repository
@@ -75,6 +78,81 @@ jobs:
         cd ${{env.PROJECT_NAME}}/scripts
         ./makedist-mac.sh full zip
       shell: bash
+
+    - name: Validate AU plugin (macOS-arm)
+      if: matrix.os == 'macos-latest'
+      timeout-minutes: 5
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        AU_BUNDLE="$HOME/Library/Audio/Plug-Ins/Components/NeuralAmpModeler.component"
+
+        if [[ ! -d "$AU_BUNDLE" ]]; then
+          echo "::error::AU plugin not found at $AU_BUNDLE"
+          exit 1
+        fi
+
+        PLIST="$AU_BUNDLE/Contents/Info.plist"
+        AU_TYPE=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:type" "$PLIST")
+        AU_SUBTYPE=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:subtype" "$PLIST")
+        AU_MANUFACTURER=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:manufacturer" "$PLIST")
+
+        echo "Validating AU: $AU_TYPE $AU_SUBTYPE $AU_MANUFACTURER"
+
+        killall -u "$(id -un)" AudioComponentRegistrar || true
+
+        /usr/bin/auval -v "$AU_TYPE" "$AU_SUBTYPE" "$AU_MANUFACTURER" \
+          2>&1 | tee "$RUNNER_TEMP/auval.log"
+
+    - name: Upload AU validation log arm
+      if: always() && matrix.os == 'macos-latest'
+      uses: actions/upload-artifact@v4
+      with:
+        name: auval-log-arm
+        path: ${{ runner.temp }}/auval.log
+        if-no-files-found: ignore
+
+    - name: Build macOS-intel
+      if: matrix.os == 'macOS-26-intel'
+      run: |
+        cd ${{env.PROJECT_NAME}}/scripts
+        ./makedist-mac.sh full zip
+      shell: bash
+
+    - name: Validate AU plugin (macOS-intel)
+      if: matrix.os == 'macOS-26-intel'
+      timeout-minutes: 5
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        AU_BUNDLE="$HOME/Library/Audio/Plug-Ins/Components/NeuralAmpModeler.component"
+
+        if [[ ! -d "$AU_BUNDLE" ]]; then
+          echo "::error::AU plugin not found at $AU_BUNDLE"
+          exit 1
+        fi
+
+        PLIST="$AU_BUNDLE/Contents/Info.plist"
+        AU_TYPE=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:type" "$PLIST")
+        AU_SUBTYPE=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:subtype" "$PLIST")
+        AU_MANUFACTURER=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:manufacturer" "$PLIST")
+
+        echo "Validating AU: $AU_TYPE $AU_SUBTYPE $AU_MANUFACTURER"
+
+        killall -u "$(id -un)" AudioComponentRegistrar || true
+
+        /usr/bin/auval -v "$AU_TYPE" "$AU_SUBTYPE" "$AU_MANUFACTURER" \
+          2>&1 | tee "$RUNNER_TEMP/auval.log"
+
+    - name: Upload AU validation log intel
+      if: always() && matrix.os == 'macOS-26-intel'
+      uses: actions/upload-artifact@v4
+      with:
+        name: auval-log-intel
+        path: ${{ runner.temp }}/auval.log
+        if-no-files-found: ignore
 
     - name: Validate VST3 bundle (macOS)
       if: matrix.os == 'macOS-latest'
