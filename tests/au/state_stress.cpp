@@ -188,9 +188,8 @@ AudioUnit OpenPlugin(double* phase)
   // Start from the plugin's default audio format: 32-bit float, one buffer per channel
   AudioStreamBasicDescription format{};
   UInt32 size = sizeof(format);
-  RequireNoError(
-    AudioUnitGetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &format, &size),
-    "reading the audio format");
+  RequireNoError(AudioUnitGetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &format, &size),
+                 "reading the audio format");
   format.mSampleRate = kSampleRate;
   format.mChannelsPerFrame = kNumChannels;
   RequireNoError(
