@@ -102,7 +102,7 @@ jobs:
 
         killall -u "$(id -un)" AudioComponentRegistrar || true
 
-        /usr/bin/auval -v "$AU_TYPE" "$AU_SUBTYPE" "$AU_MANUFACTURER" \
+        /usr/bin/auval -strict -v "$AU_TYPE" "$AU_SUBTYPE" "$AU_MANUFACTURER" \
           2>&1 | tee "$RUNNER_TEMP/auval.log"
 
     - name: Upload AU validation log arm
@@ -143,7 +143,7 @@ jobs:
 
         killall -u "$(id -un)" AudioComponentRegistrar || true
 
-        /usr/bin/auval -v "$AU_TYPE" "$AU_SUBTYPE" "$AU_MANUFACTURER" \
+        /usr/bin/auval -strict -v "$AU_TYPE" "$AU_SUBTYPE" "$AU_MANUFACTURER" \
           2>&1 | tee "$RUNNER_TEMP/auval.log"
 
     - name: Upload AU validation log intel
