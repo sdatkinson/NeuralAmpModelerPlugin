@@ -50,7 +50,7 @@ jobs:
       shell: bash
 
     - name: Build Steinberg validator (macOS)
-      if: matrix.os == 'macOS-latest'
+      if: runner.os == 'macOS'
       run: |
         git clone --depth=1 https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/vst3sdk"
         cd "$RUNNER_TEMP/vst3sdk"
@@ -173,7 +173,7 @@ jobs:
         if-no-files-found: ignore
 
     - name: Validate VST3 bundle (macOS)
-      if: matrix.os == 'macOS-latest'
+      if: runner.os == 'macOS'
       run: |
         "$RUNNER_TEMP/vst3sdk/VST3_BUILD/bin/validator" "$HOME/Library/Audio/Plug-Ins/VST3/NeuralAmpModeler.vst3"
       shell: bash
