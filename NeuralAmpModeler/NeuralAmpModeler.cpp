@@ -876,23 +876,25 @@ void NeuralAmpModeler::_InitToneStack()
 }
 void NeuralAmpModeler::_ProcessInput(iplug::sample** inputs, const size_t nFrames, const size_t nChansIn)
 {
+  if (nChansIn == 0)
+  {
+    std::fill_n(mInputBuffer.data(), nFrames, 0.0);
+    return;
+  }
+
   // On the standalone, we can probably assume that the user has plugged into only one input and they expect it to be
   // carried straight through. Don't apply any division over nChansIn because we're just "catching anything out there."
   // However, in a DAW, it's probably something providing stereo, and we want to take the average in order to avoid
   // doubling the loudness. (This would change w/ double mono processing)
   double gain = mInputGain;
 #ifndef APP_API
-  if (nChansIn > 0)
-    gain /= static_cast<double>(nChansIn);
+  gain /= static_cast<double>(nChansIn);
 #endif
-  // Also handle a disconnected input without replaying the previous block.
-  std::fill_n(mInputBuffer.data(), nFrames, 0.0);
-  for (size_t c = 0; c < nChansIn; c++)
+  for (size_t s = 0; s < nFrames; s++)
+    mInputBuffer[s] = gain * inputs[0][s];
+  for (size_t c = 1; c < nChansIn; c++)
     for (size_t s = 0; s < nFrames; s++)
-      if (c == 0)
-        mInputBuffer[s] = gain * inputs[c][s];
-      else
-        mInputBuffer[s] += gain * inputs[c][s];
+      mInputBuffer[s] += gain * inputs[c][s];
 }
 
 void NeuralAmpModeler::_ProcessOutput(iplug::sample** inputs, iplug::sample** outputs, const size_t nFrames,
