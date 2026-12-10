@@ -26,3 +26,4 @@ https://github.com/sdatkinson/NeuralAmpModelerPlugin
 04/29/2026 - v0.7.14
 06/02/2026 - v0.7.15
 12/07/2026 - v0.8.1
+12/10/2026 - v0.8.2 Fix the A2 Lite and Full CPU regression
